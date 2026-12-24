@@ -84,9 +84,17 @@ test("every page opens without errors", async () => {
   for (const u of ["/dashboard", "/dashboard?start=&end=", "/analytics", "/reports?kind=month&start=&end=", "/reports?kind=user", "/data-quality", "/import", "/export", "/lists", "/notifications", "/profile", "/settings", "/admin/users", "/admin/roles", "/admin/audit-logs?action=UPDATE", "/admin/system-settings"]) { const r = await boss.goto("." + u); expect(r!.status(), u).toBe(200); await expect(boss.locator("h1").first()).toBeVisible(); await expect(boss.locator("[aria-busy=true]")).toHaveCount(0); await expect(boss.getByText("This page could not load")).toHaveCount(0); }
   await boss.goto("./records/view?id=99999999"); await expect(boss.getByText("Page not found")).toBeVisible();
 });
+test("invoice tool opens inside the portal and downloads its PDF", async () => {
+  const tool = process.env.INVOICE_HTML, lib = process.env.HTML2PDF; test.skip(!tool || !lib, "needs a copy of the invoice page");
+  await boss.route("**/AMR-Invoice/", (r) => r.fulfill({ contentType: "text/html", path: tool })); await boss.route("**/html2pdf.bundle.min.js", (r) => r.fulfill({ contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, path: lib }));
+  await boss.goto("./dashboard"); await boss.getByRole("link", { name: "Invoice", exact: true }).click(); const f = boss.frameLocator("iframe[title='Invoice tool']");
+  await expect(f.locator("body")).toBeVisible(); await boss.waitForTimeout(800); await boss.screenshot({ path: "/tmp/inv1.png" }); console.log((await f.locator("body").innerText()).slice(0, 400));
+  await f.getByText("Vision Freight Solutions").first().click(); await boss.waitForTimeout(500); await boss.screenshot({ path: "/tmp/inv2.png" });
+  const [d] = await Promise.all([boss.waitForEvent("download", { timeout: 25000 }), f.getByRole("button", { name: "Download PDF" }).click()]); const b = fs.readFileSync(await d.path()); expect(b.subarray(0, 5).toString()).toBe("%PDF-"); console.log("pdf bytes", b.length);
+});
 test("fits a phone", async ({ browser }) => {
   const c = await browser.newContext({ viewport: { width: 375, height: 740 }, storageState: await boss.context().storageState() }), p = watch(await c.newPage());
-  for (const u of ["/dashboard", "/records", "/data-entry", "/import", "/reports", "/data-quality", "/lists", "/admin/users", "/admin/audit-logs", "/admin/roles"]) { await p.goto("." + u); await expect(p.locator("h1").first()).toBeVisible(); await expect(p.getByRole("status", { name: "Loading" })).toHaveCount(0); expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), u).toBeLessThanOrEqual(0); }
+  for (const u of ["/dashboard", "/records", "/data-entry", "/import", "/reports", "/invoice", "/data-quality", "/lists", "/admin/users", "/admin/audit-logs", "/admin/roles"]) { await p.goto("." + u); await expect(p.locator("h1").first()).toBeVisible(); await expect(p.getByRole("status", { name: "Loading" })).toHaveCount(0); expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), u).toBeLessThanOrEqual(0); }
   await p.getByRole("button", { name: "Open menu" }).click(); await p.getByRole("link", { name: "Trips", exact: true }).click(); await expect(p).toHaveURL(/records/); await c.close();
 });
 test("sign out, wrong password, password reset, switched-off account", async () => {

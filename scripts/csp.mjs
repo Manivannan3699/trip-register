@@ -8,7 +8,7 @@ for (const f of fs.readdirSync("out", { recursive: true })) {
   if (!f.endsWith(".html")) continue;
   const file = path.join("out", f), html = fs.readFileSync(file, "utf8");
   const hashes = new Set([...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${crypto.createHash("sha256").update(m[1]).digest("base64")}'`));
-  const csp = ["default-src 'self'", `script-src 'self' ${[...hashes].join(" ")}`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:", `connect-src 'self'${url ? ` ${url} ${url.replace(/^http/, "ws")}` : ""}`, "worker-src 'self' blob:", "object-src 'none'", "base-uri 'self'", "form-action 'self'"].join("; ");
+  const csp = ["default-src 'self'", `script-src 'self' ${[...hashes].join(" ")}`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:", `connect-src 'self'${url ? ` ${url} ${url.replace(/^http/, "ws")}` : ""}`, `frame-src ${site.invoiceUrl ? new URL(site.invoiceUrl).origin : "'none'"}`, "worker-src 'self' blob:", "object-src 'none'", "base-uri 'self'", "form-action 'self'"].join("; ");
   const out = html.replace(/<head>/, `<head><meta http-equiv="Content-Security-Policy" content="${csp}">`);
   if (out === html) throw new Error(`No <head> in ${f}`);
   fs.writeFileSync(file, out); n++;

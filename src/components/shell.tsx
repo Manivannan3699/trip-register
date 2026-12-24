@@ -1,5 +1,5 @@
 "use client";
-import { BarChart3, Bell, ClipboardCheck, FileDown, FileUp, LayoutDashboard, ListChecks, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, ShieldCheck, Sun, Table2, Truck, User, X, FileText } from "lucide-react";
+import { BarChart3, Bell, ClipboardCheck, FileDown, FileUp, LayoutDashboard, ListChecks, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, ReceiptText, Search, Settings, ShieldCheck, Sun, Table2, Truck, User, X, FileText } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "@/lib/nav";
 import { useTheme } from "next-themes";
@@ -18,6 +18,7 @@ export const useCan = () => { const me = useMe(); return (p: Permission) => me.p
 const NAV: { href: string; label: string; icon: typeof Truck; need: Permission }[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, need: "trips.view" }, { href: "/records", label: "Trips", icon: Table2, need: "trips.view" },
   { href: "/analytics", label: "Analytics", icon: BarChart3, need: "reports.view" }, { href: "/reports", label: "Reports", icon: FileText, need: "reports.view" },
+  ...(process.env.NEXT_PUBLIC_INVOICE_URL ? [{ href: "/invoice", label: "Invoice", icon: ReceiptText, need: "trips.export" as const }] : []),
   { href: "/data-quality", label: "Data quality", icon: ClipboardCheck, need: "reports.view" }, { href: "/import", label: "Import", icon: FileUp, need: "trips.import" },
   { href: "/export", label: "Export", icon: FileDown, need: "trips.export" }, { href: "/lists", label: "Lists", icon: ListChecks, need: "lists.manage" },
   { href: "/admin", label: "Admin", icon: ShieldCheck, need: "users.manage" },

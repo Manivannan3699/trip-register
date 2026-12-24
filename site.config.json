@@ -1,4 +1,5 @@
 {
   "supabaseUrl": "https://aoqjqpychrxllvlwxyxv.supabase.co",
-  "supabaseAnonKey": "sb_publishable_4_7926bteCG_XLWJvfbKUw_ZtBB4PsO"
+  "supabaseAnonKey": "sb_publishable_4_7926bteCG_XLWJvfbKUw_ZtBB4PsO",
+  "invoiceUrl": "https://manivannan3699.github.io/AMR-Invoice/"
 }
