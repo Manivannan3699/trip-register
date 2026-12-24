@@ -1,0 +1,12 @@
+import type { Trip } from "./fields";
+export type Permission = "trips.view" | "trips.create" | "trips.edit" | "trips.edit_own" | "trips.delete" | "trips.restore" | "trips.import" | "trips.export" | "reports.view" | "lists.manage" | "audit.view" | "users.manage" | "settings.manage";
+export type Role = "super_admin" | "admin" | "editor" | "viewer";
+export const ROLES: Record<Role, string> = { super_admin: "Super admin", admin: "Admin", editor: "Editor", viewer: "Viewer" };
+export type Settings = { business_name: string; business_address: string; business_phone: string; registration_mode: "invite" | "verified" | "approval"; date_format: string; time_zone: string; idle_minutes: number };
+export type Me = { id: string; email: string; full_name: string; role: Role; status: "pending" | "active" | "disabled"; permissions: Permission[]; unread: number; today: string; settings: Settings };
+export type User = { id: string; email: string; full_name: string; role: Role; status: Me["status"]; last_login_at: string | null; created_at: string };
+export type ReportRow = { label: string; trips: number; amount: number; no_amount: number };
+export type TripPage = { total: number; amount: number; no_amount: number; rows: Trip[] };
+export type Dashboard = { all: number; today: number; week: number; month: number; missing: number; period: Omit<TripPage, "rows">; trend_by: "day" | "month"; trend: ReportRow[]; companies: ReportRow[]; vehicles: ReportRow[]; routes: ReportRow[]; types: ReportRow[]; recent: Trip[] };
+export type AuditRow = { id: number; at: string; actor: string | null; actor_name: string; action: string; entity: string; entity_id: string | null; summary: string; old_values: Record<string, unknown> | null; new_values: Record<string, unknown> | null };
+export type Result<T = unknown> = { ok: true; data: T } | { ok: false; error: string };

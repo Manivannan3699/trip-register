@@ -1,0 +1,25 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@custom-variant dark (&:where(.dark, .dark *));
+@theme inline {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --color-bg: var(--bg); --color-card: var(--card); --color-ink: var(--ink); --color-soft: var(--soft); --color-line: var(--line); --color-hover: var(--hover);
+  --color-primary: var(--primary); --color-primary-ink: var(--primary-ink); --color-accent: var(--accent); --color-link: var(--link);
+  --color-ok: var(--ok); --color-warn: var(--warn); --color-bad: var(--bad);
+}
+:root { color-scheme: light; --bg: #f8fafc; --card: #fff; --ink: #0f172a; --soft: #55637a; --line: #e2e8f0; --hover: #f1f5f9; --primary: #2563eb; --primary-ink: #fff; --accent: #06b6d4; --link: #1d4ed8; --ok: #15803d; --warn: #a15c07; --bad: #dc2626; --c1: #2563eb; --c2: #f59e0b; --c3: #0891b2; --c4: #db2777; --c5: #94a3b8; }
+.dark { color-scheme: dark; --bg: #0b1220; --card: #111c33; --ink: #e8eef8; --soft: #9fb0c9; --line: #24324d; --hover: #1a2742; --primary: #2563eb; --accent: #22d3ee; --link: #8db8ff; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --c1: #3b82f6; --c2: #d97706; --c3: #0891b2; --c4: #db2777; --c5: #64748b; }
+* { border-color: var(--line); }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 14px; -webkit-font-smoothing: antialiased; }
+button, select, summary { cursor: pointer; } button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+table, .num { font-variant-numeric: tabular-nums; }
+/* 16px stops iPhones zooming in when a field is tapped */
+@media (max-width: 767px) { input, select, textarea { font-size: 16px !important; } }
+/* Indian commercial vehicles carry black letters on a yellow plate */
+.plate { display: inline-block; white-space: nowrap; border-radius: 4px; border: 1.5px solid #1c1917; background: #fcd34d; color: #1c1917; padding: 1px 6px; font-weight: 700; font-size: 12px; letter-spacing: .03em; line-height: 1.35; }
+.dark .plate { border-color: #fcd34d; }
+@keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+.pop { animation: pop .16s ease-out; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+@media print { .no-print { display: none !important; } body { background: #fff; } }
