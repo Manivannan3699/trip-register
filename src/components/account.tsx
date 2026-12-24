@@ -1,5 +1,5 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { setRows, useRouter } from "@/lib/nav";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -16,7 +16,7 @@ export function ProfileForms() {
 export function DisplaySettings({ rows }: { rows: string }) {
   const { theme, setTheme } = useTheme(), [ready, set] = useState(false), [n, setN] = useState(rows); useEffect(() => set(true), []);
   return <Card className="max-w-xl space-y-5"><fieldset><legend className="mb-2 font-medium">Appearance</legend><div className="flex gap-2">{[["system", "Same as device"], ["light", "Light"], ["dark", "Dark"]].map(([k, l]) => <Button key={k} aria-pressed={ready && theme === k} className={cn(ready && theme === k && "border-primary text-link")} onClick={() => setTheme(k)}>{l}</Button>)}</div></fieldset>
-    <Field label="Trips per page" className="max-w-40">{(p) => <Select {...p} value={n} onChange={(e) => { setN(e.target.value); document.cookie = `rows=${e.target.value};path=/;max-age=31536000;samesite=lax`; toast.success("Saved for this device"); }}>{[25, 50, 100, 200].map((x) => <option key={x}>{x}</option>)}</Select>}</Field>
+    <Field label="Trips per page" className="max-w-40">{(p) => <Select {...p} value={n} onChange={(e) => { setN(e.target.value); setRows(e.target.value); toast.success("Saved for this device"); }}>{[25, 50, 100, 200].map((x) => <option key={x}>{x}</option>)}</Select>}</Field>
     <div className="border-t pt-4"><h2 className="font-medium">Keyboard shortcuts</h2><p className="mt-1 text-soft"><kbd className="rounded border px-1.5">N</kbd> adds a trip, <kbd className="rounded border px-1.5">/</kbd> goes to search.</p></div></Card>;
 }
 export function MarkAll() { const router = useRouter(); return <Button onClick={async () => { await markRead(); router.refresh(); }}>Mark all as read</Button>; }

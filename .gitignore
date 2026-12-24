@@ -1,5 +1,6 @@
 node_modules/
 .next/
+/out/
 .vercel/
 next-env.d.ts
 *.tsbuildinfo
@@ -7,7 +8,6 @@ test-results/
 playwright-report/
 # secrets
 .env*
-!.env.example
 # business data must never reach GitHub
 *.xlsx
 *.xls

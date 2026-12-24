@@ -1,12 +1,9 @@
 import type { NextConfig } from "next";
-const config: NextConfig = {
-  poweredByHeader: false,
-  experimental: { serverActions: { bodySizeLimit: "2mb" } },
-  headers: async () => [{ source: "/(.*)", headers: [
-    { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
-    { key: "X-Content-Type-Options", value: "nosniff" }, { key: "X-Frame-Options", value: "DENY" },
-    { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-    { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-  ] }],
-};
+import site from "./site.config.json";
+const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || site.supabaseUrl).trim().replace(/\/+$/, ""), key = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || site.supabaseAnonKey).trim();
+// This key is visible to everyone who opens the site. Stop the build if it is the secret one.
+const role = key.startsWith("eyJ") ? JSON.parse(Buffer.from(key.split(".")[1] ?? "e30", "base64url").toString()).role : "";
+if (key.startsWith("sb_secret_") || role === "service_role") throw new Error("site.config.json contains the SECRET Supabase key. Replace it with the anon / publishable key, and create a new secret key in Supabase because this one is now exposed.");
+const basePath = process.env.BASE_PATH ?? "/trip-register"; // the repository name, as in https://NAME.github.io/trip-register/
+const config: NextConfig = { output: "export", trailingSlash: true, basePath, env: { NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_ANON_KEY: key, NEXT_PUBLIC_BASE_PATH: basePath } };
 export default config;

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/nav";
 import { cn } from "@/lib/format";
 import type { Permission } from "@/lib/types";
 import { useCan } from "./shell";

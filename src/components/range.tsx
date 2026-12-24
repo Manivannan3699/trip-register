@@ -1,5 +1,5 @@
 "use client";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { useRouter, usePathname, useSearchParams } from "@/lib/nav";
 import { useTransition } from "react";
 import { cn, presets } from "@/lib/format";
 import { useMe } from "./shell";

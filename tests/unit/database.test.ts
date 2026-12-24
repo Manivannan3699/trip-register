@@ -124,6 +124,10 @@ describe("trips", () => {
   });
 });
 
+test("oversized text and absurd dates are refused by the database itself", async () => {
+  await expect(call("editor", "save_trip", { p_id: null, p_version: null, p: { ...trip, llr_no: "9".repeat(3000) } })).rejects.toThrow("trips_text_size");
+  await expect(call("editor", "save_trip", { p_id: null, p_version: null, p: { ...trip, trip_date: "1066-01-01", llr_no: "z" } })).rejects.toThrow("trips_date_range");
+});
 describe("audit log and personal data", () => {
   test("nobody can change or forge the audit log", async () => {
     await expect(sql("boss", "delete from public.audit_logs")).rejects.toThrow("permission denied");

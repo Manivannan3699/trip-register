@@ -1,5 +1,5 @@
 "use client";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/lib/nav";
 import { LEAVE_OUT, type Lists } from "@/lib/fields";
 import { Select } from "./ui";
 export const LeaveOutOptions = () => <><option value="">Count all trips</option>{Object.entries(LEAVE_OUT).map(([k, v]) => <option key={k} value={k}>Leave out: {v}</option>)}</>;

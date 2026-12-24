@@ -1,7 +1,7 @@
 "use client";
 import { CheckCircle2, FileSpreadsheet, TriangleAlert, Upload } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "@/lib/nav";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { finishImport, importBatch, startImport, undoImport, type BatchResult } from "@/app/actions";
 import { autoMap, convert, MAX_FILE_MB, readFile, toCsv, type Sheet, type Target } from "@/lib/excel";
@@ -35,8 +35,6 @@ export function Importer() {
     } catch (e) { setError(e instanceof Error && /^(This|No) /.test(e.message) ? e.message : "This file could not be read. It may be damaged or have a password."); }
     setReading(false);
   };
-  // On a slow connection a file can be chosen before the page is ready to notice
-  useEffect(() => { const early = input.current?.files?.[0]; if (early) void open(early); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const send = async () => {
     if (!result || !sheet) return;
     setAsk(false); setSent(0); stop.current = false;

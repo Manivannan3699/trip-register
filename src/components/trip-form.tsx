@@ -1,6 +1,6 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/nav";
 import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -59,7 +59,7 @@ export function TripForm({ trip, copyOf, lists }: { trip?: Trip; copyOf?: Trip; 
     if (isNew) try { localStorage.removeItem(DRAFT); } catch {}
     toast.success(isNew ? `Trip ${r.data.trip!.s_no} added` : "Changes saved");
     if (again) { reset({ ...values({}, me.today), trip_date: form.trip_date, vehicle_type: form.vehicle_type }); try { localStorage.removeItem(DRAFT); } catch {} setTimeout(() => setFocus("vehicle_no"), 50); router.refresh(); }
-    else { saved.current = true; router.push(isNew ? "/records" : `/records/${trip!.id}`); router.refresh(); }
+    else { saved.current = true; router.push(isNew ? "/records" : `/records/view?id=${trip!.id}`); router.refresh(); }
   });
   const combo = (name: "vehicle_no" | "from_location" | "to_location" | "company", kind: keyof Lists) => <Field label={NAMES[name]} required error={errors[name]?.message}>{(p) => <Controller name={name} control={control} render={({ field }) => <Combo {...p} value={field.value} onChange={field.onChange} options={on(kind, field.value)} />} />}</Field>;
   const mine = getValues();

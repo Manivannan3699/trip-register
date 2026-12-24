@@ -1,5 +1,6 @@
+"use client";
 import { SystemSettings } from "@/components/account";
 import { PageHead } from "@/components/ui";
-import { requirePage } from "@/lib/server";
-export const metadata = { title: "System settings" };
-export default async function Page() { const me = await requirePage("settings.manage"); return <><PageHead title="System settings" /><SystemSettings s={me.settings} /></>; }
+import { rpc } from "@/lib/api";
+import { page } from "@/components/page";
+export default page("System settings", "settings.manage", async (me, raw) => { return <><PageHead title="System settings" /><SystemSettings s={me.settings} /></>; });

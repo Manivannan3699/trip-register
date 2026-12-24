@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRouter, useSearchParams } from "@/lib/nav";
+import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { forgotPassword, register, resetPassword, signIn } from "@/app/actions";
+import { supabase } from "@/lib/api";
 import type { Result } from "@/lib/types";
 import { Button, Field, Input, Password } from "./ui";
 
@@ -20,9 +21,15 @@ const Note = ({ children }: { children: ReactNode }) => <p role="status" classNa
 const rules = "At least 10 characters, with letters and a number.";
 const link = "font-medium text-link underline-offset-4 hover:underline";
 
-export function LoginForm({ next, note }: { next: string; note?: string }) {
-  const router = useRouter();
-  const { submit, busy, alert } = useSubmit((d) => signIn({ email: d.email, password: d.password, remember: d.remember === "on" }), () => { router.replace(next); router.refresh(); });
+export type PublicSettings = { business_name: string; registration_mode: string };
+export const SettingsContext = createContext<PublicSettings>({ business_name: "", registration_mode: "approval" });
+export function LoginForm() {
+  const router = useRouter(), q = useSearchParams(), n = q.get("next") ?? "";
+  // only paths inside this site, so a crafted link cannot send someone elsewhere after signing in
+  const next = /^\/(?![/\\])[^\s\\]*$/.test(n) ? n : "/dashboard";
+  const note = q.has("confirmed") ? "Your email is confirmed. You can sign in now." : q.has("idle") ? "You were signed out after a period of no activity." : q.has("expired") ? "That link has expired. If you already confirmed your email, sign in." : "";
+  useEffect(() => { void supabase().auth.getSession().then(({ data }) => { if (data.session) router.replace(next); }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const { submit, busy, alert } = useSubmit((d) => signIn({ email: d.email, password: d.password, remember: d.remember === "on" }), () => router.replace(next));
   return <><Head title="Sign in">Use the email your account was approved with.</Head>{note && <Note>{note}</Note>}
     <form onSubmit={submit} className="space-y-4">{alert}
       <Field label="Email">{(p) => <Input {...p} name="email" type="email" autoComplete="username" required />}</Field>
@@ -31,7 +38,8 @@ export function LoginForm({ next, note }: { next: string; note?: string }) {
       <Button type="submit" variant="primary" busy={busy} className="w-full">Sign in</Button>
     </form><p className="mt-6 text-soft">No account? <Link href="/register" className={link}>Register</Link></p></>;
 }
-export function RegisterForm({ mode }: { mode: string }) {
+export function RegisterForm() {
+  const mode = useContext(SettingsContext).registration_mode;
   const [done, setDone] = useState(false);
   const { submit, busy, alert } = useSubmit((d) => register({ full_name: d.full_name, email: d.email, password: d.password }), () => setDone(true));
   if (done) return <><Head title="Check your email">We sent you a link to confirm your address. {mode === "approval" && "After that, an admin has to approve your account before you can see any trips."}</Head><Link href="/login" className={link}>Back to sign in</Link></>;
@@ -43,18 +51,19 @@ export function RegisterForm({ mode }: { mode: string }) {
       <Button type="submit" variant="primary" busy={busy} className="w-full">Create account</Button>
     </form><p className="mt-6 text-soft">Already registered? <Link href="/login" className={link}>Sign in</Link></p></>;
 }
-export function ForgotForm({ expired }: { expired: boolean }) {
+export function ForgotForm() {
+  const expired = useSearchParams().has("expired");
   const [done, setDone] = useState(false);
   const { submit, busy, alert } = useSubmit((d) => forgotPassword(d.email), () => setDone(true));
-  if (done) return <><Head title="Check your email">If that address has an account, a reset link is on its way. Open it in this same browser.</Head><Link href="/login" className={link}>Back to sign in</Link></>;
+  if (done) return <><Head title="Check your email">If that address has an account, a reset link is on its way.</Head><Link href="/login" className={link}>Back to sign in</Link></>;
   return <><Head title="Reset your password">We will email you a link to choose a new one.</Head>
-    <form onSubmit={submit} className="space-y-4">{alert}{expired && <p role="alert" className="rounded-lg border border-bad/40 px-3 py-2 text-bad">That link has expired or was opened in another browser. Request a new one.</p>}
+    <form onSubmit={submit} className="space-y-4">{alert}{expired && <p role="alert" className="rounded-lg border border-bad/40 px-3 py-2 text-bad">That link has expired or was already used. Request a new one.</p>}
       <Field label="Email">{(p) => <Input {...p} name="email" type="email" autoComplete="username" required />}</Field>
       <Button type="submit" variant="primary" busy={busy} className="w-full">Send reset link</Button>
     </form><p className="mt-6"><Link href="/login" className={link}>Back to sign in</Link></p></>;
 }
 export function ResetForm() {
   const router = useRouter();
-  const { submit, busy, alert } = useSubmit((d) => resetPassword(d.password), () => { router.replace("/dashboard"); router.refresh(); });
+  const { submit, busy, alert } = useSubmit((d) => resetPassword(d.password), () => router.replace("/dashboard"));
   return <><Head title="Choose a new password">You will stay signed in on this device.</Head><form onSubmit={submit} className="space-y-4">{alert}<Field label="New password" hint={rules}>{(p) => <Password {...p} name="password" autoComplete="new-password" required />}</Field><Button type="submit" variant="primary" busy={busy} className="w-full">Save password</Button></form></>;
 }

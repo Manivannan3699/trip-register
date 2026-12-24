@@ -1,6 +1,6 @@
-import { cookies } from "next/headers";
+"use client";
 import { DisplaySettings } from "@/components/account";
 import { PageHead } from "@/components/ui";
-import { requirePage } from "@/lib/server";
-export const metadata = { title: "Display settings" };
-export default async function Page() { await requirePage(); return <><PageHead title="Display settings" sub="These apply to you, on this device." /><DisplaySettings rows={(await cookies()).get("rows")?.value ?? "50"} /></>; }
+import { rows } from "@/lib/nav";
+import { page } from "@/components/page";
+export default page("Display settings", null, async (me, raw) => { return <><PageHead title="Display settings" sub="These apply to you, on this device." /><DisplaySettings rows={rows() ?? "50"} /></>; });

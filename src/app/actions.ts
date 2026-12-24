@@ -1,10 +1,6 @@
-"use server";
-import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
+"use client";
 import { z } from "zod";
-import { rpc, UserError } from "@/lib/server";
-import { supabase } from "@/lib/supabase/server";
-import { REMEMBER } from "@/lib/supabase/cookies";
+import { rpc, setRemember, siteUrl, supabase, UserError } from "@/lib/api";
 import { filterSchema, importRowSchema, passwordSchema, patchSchema, toQuery, tripSchema, type Filters, type TripForm } from "@/lib/schemas";
 import type { Trip } from "@/lib/fields";
 import type { ReportRow, Result, TripPage } from "@/lib/types";
@@ -14,21 +10,16 @@ async function run<T>(fn: () => Promise<T>): Promise<Result<T>> {
   catch (e) {
     if (e instanceof UserError) return { ok: false, error: e.message };
     if (e instanceof z.ZodError) return { ok: false, error: e.issues[0].message };
-    console.error(e);
+    console.warn(e);
     return { ok: false, error: "Something went wrong and nothing was saved. Please try again." };
   }
 }
 const email = z.email("Enter a valid email address").max(200).transform((v) => v.toLowerCase());
-async function origin() {
-  const h = await headers(), host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
-  return `${h.get("x-forwarded-proto") ?? (/^(localhost|127\.)/.test(host) ? "http" : "https")}://${host}`;
-}
-
 // ---------------------------------------------------------------- account
 export async function signIn(i: { email: string; password: string; remember: boolean }) {
   return run(async () => {
-    (await cookies()).set(REMEMBER, i.remember ? "1" : "0", { path: "/", sameSite: "lax", maxAge: i.remember ? 31536000 : undefined });
-    const { error } = await (await supabase()).auth.signInWithPassword({ email: email.parse(i.email), password: z.string().min(1, "Enter your password").max(200).parse(i.password) });
+    setRemember(i.remember);
+    const { error } = await supabase().auth.signInWithPassword({ email: email.parse(i.email), password: z.string().min(1, "Enter your password").max(200).parse(i.password) });
     if (error?.code === "email_not_confirmed") throw new UserError("Open the link in your confirmation email first.");
     if (error?.status === 429) throw new UserError("Too many attempts. Wait a few minutes and try again.");
     if (error?.code === "invalid_credentials") throw new UserError("Email or password is incorrect.");
@@ -39,7 +30,7 @@ export async function signIn(i: { email: string; password: string; remember: boo
 export async function register(i: { full_name: string; email: string; password: string }) {
   return run(async () => {
     const full_name = z.string().trim().min(2, "Enter your name").max(80).parse(i.full_name);
-    const { error } = await (await supabase()).auth.signUp({ email: email.parse(i.email), password: passwordSchema.parse(i.password), options: { data: { full_name }, emailRedirectTo: `${await origin()}/auth/confirm` } });
+    const { error } = await supabase().auth.signUp({ email: email.parse(i.email), password: passwordSchema.parse(i.password), options: { data: { full_name }, emailRedirectTo: `${siteUrl()}/auth/confirm/` } });
     if (error?.status === 429) throw new UserError("Too many sign-ups right now. Try again later.");
     if (error?.code === "weak_password") throw new UserError("Choose a stronger password.");
     if (error?.message.includes("Database error")) throw new UserError("Registration is by invitation only. Ask an admin to invite this email address.");
@@ -48,14 +39,14 @@ export async function register(i: { full_name: string; email: string; password: 
 }
 export async function forgotPassword(value: string) {
   return run(async () => {
-    const { error } = await (await supabase()).auth.resetPasswordForEmail(email.parse(value), { redirectTo: `${await origin()}/auth/confirm?next=/reset-password` });
+    const { error } = await supabase().auth.resetPasswordForEmail(email.parse(value), { redirectTo: `${siteUrl()}/auth/confirm/?next=/reset-password` });
     if (error?.status === 429) throw new UserError("Too many requests. Wait a few minutes and try again.");
     if (error) throw error;
   });
 }
 export async function resetPassword(password: string) {
   return run(async () => {
-    const { error } = await (await supabase()).auth.updateUser({ password: passwordSchema.parse(password) });
+    const { error } = await supabase().auth.updateUser({ password: passwordSchema.parse(password) });
     if (error?.code === "same_password") throw new UserError("Choose a password you have not used here before.");
     if (error) throw error;
     await rpc("log_event", { p_action: "PASSWORD CHANGE" });
@@ -63,16 +54,17 @@ export async function resetPassword(password: string) {
 }
 export async function changePassword(i: { address: string; current: string; next: string }) {
   return run(async () => {
-    const { error } = await (await supabase()).auth.signInWithPassword({ email: i.address, password: i.current });
+    const { error } = await supabase().auth.signInWithPassword({ email: i.address, password: i.current });
     if (error) throw new UserError("Your current password is incorrect.");
     const r = await resetPassword(i.next);
     if (!r.ok) throw new UserError(r.error);
   });
 }
-export async function signOut() {
+/** A full page load, so nothing from the last person stays in memory. */
+export async function signOut(idle = false) {
   await rpc("log_event", { p_action: "LOGOUT" }).catch(() => {});
-  await (await supabase()).auth.signOut({ scope: "local" });
-  redirect("/login");
+  await supabase().auth.signOut({ scope: "local" });
+  location.replace(`${siteUrl()}/login/${idle ? "?idle=1" : ""}`);
 }
 export const updateName = async (name: string) => run(() => rpc("update_my_name", { p_name: z.string().trim().min(2, "Enter your name").max(80).parse(name) }));
 

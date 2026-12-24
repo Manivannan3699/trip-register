@@ -1,6 +1,6 @@
 "use client";
 import { Printer } from "lucide-react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/lib/nav";
 import { useState } from "react";
 import { toast } from "sonner";
 import { fetchTrips, tripDoc, writeDoc, type Doc, type Format } from "@/lib/download";

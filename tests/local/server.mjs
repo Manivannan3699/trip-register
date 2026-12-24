@@ -16,23 +16,28 @@ const session = (u) => { const r = crypto.randomUUID(); refresh.set(r, u.id); re
 const hash = (p) => crypto.scryptSync(p, "test-only", 32).toString("hex");
 const user = async (col, v) => (await pool.query(`select * from auth.users where ${col} = $1`, [v])).rows[0];
 const err = (code, error_code, msg) => [code, { code, error_code, msg }];
-async function mail(kind, u, redirect, challenge) { const code = crypto.randomUUID(); codes.set(code, { id: u.id, challenge }); mails.push({ kind, to: u.email, link: `${redirect}${redirect.includes("?") ? "&" : "?"}code=${code}` }); }
+async function mail(kind, u, redirect) { const code = crypto.randomUUID(); codes.set(code, u.id); mails.push({ kind, to: u.email, link: `http://127.0.0.1:${PORT}/auth/v1/verify?token=${code}&redirect_to=${encodeURIComponent(redirect)}` }); }
 async function handle(req, url, body) {
   const p = url.pathname, uid = verify(req.headers.authorization);
   if (p === "/test/mails") return [200, mails];
   if (p === "/test/super-admin") return [200, (await pool.query("select private.make_super_admin($1) r", [body.email])).rows[0]];
+  if (p === "/auth/v1/verify") {
+    const to = url.searchParams.get("redirect_to"), id = codes.get(url.searchParams.get("token")); codes.delete(url.searchParams.get("token"));
+    if (!id) return [303, null, `${to}#error=access_denied&error_code=otp_expired`];
+    await pool.query("update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where id = $1", [id]);
+    const s = session(await user("id", id)); return [303, null, `${to}#${new URLSearchParams({ access_token: s.access_token, expires_at: s.expires_at, expires_in: s.expires_in, refresh_token: s.refresh_token, token_type: "bearer", type: "signup" })}`];
+  }
   if (p === "/auth/v1/signup") {
     if (await user("email", body.email.toLowerCase())) return [200, { id: crypto.randomUUID(), email: body.email, identities: [] }];
     try { await pool.query("insert into auth.users (email, encrypted_password, raw_user_meta_data) values ($1,$2,$3)", [body.email.toLowerCase(), hash(body.password), body.data ?? {}]); }
     catch { return err(500, "unexpected_failure", "Database error saving new user"); }
-    const u = await user("email", body.email.toLowerCase()); await mail("signup", u, url.searchParams.get("redirect_to"), body.code_challenge); return [200, pub(u)];
+    const u = await user("email", body.email.toLowerCase()); await mail("signup", u, url.searchParams.get("redirect_to")); return [200, pub(u)];
   }
-  if (p === "/auth/v1/recover") { const u = await user("email", body.email.toLowerCase()); if (u) await mail("recovery", u, url.searchParams.get("redirect_to"), body.code_challenge); return [200, {}]; }
+  if (p === "/auth/v1/recover") { const u = await user("email", body.email.toLowerCase()); if (u) await mail("recovery", u, url.searchParams.get("redirect_to")); return [200, {}]; }
   if (p === "/auth/v1/token") {
     const g = url.searchParams.get("grant_type");
     if (g === "password") { const u = await user("email", body.email.toLowerCase()); if (!u || u.encrypted_password !== hash(body.password)) return err(400, "invalid_credentials", "Invalid login credentials"); if (!u.email_confirmed_at) return err(400, "email_not_confirmed", "Email not confirmed"); return [200, session(u)]; }
     if (g === "refresh_token") { const id = refresh.get(body.refresh_token); return id ? [200, session(await user("id", id))] : err(400, "refresh_token_not_found", "Invalid Refresh Token"); }
-    if (g === "pkce") { const c = codes.get(body.auth_code); codes.delete(body.auth_code); if (!c || crypto.createHash("sha256").update(body.code_verifier).digest("base64url") !== c.challenge) return err(400, "bad_code_verifier", "code challenge does not match"); await pool.query("update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where id = $1", [c.id]); return [200, session(await user("id", c.id))]; }
   }
   if (p === "/auth/v1/user") { if (!uid) return err(401, "bad_jwt", "invalid JWT"); if (req.method === "PUT" && body.password) await pool.query("update auth.users set encrypted_password = $1 where id = $2", [hash(body.password), uid]); return [200, pub(await user("id", uid))]; }
   if (p === "/auth/v1/logout") return [204, null];
@@ -43,8 +48,9 @@ async function handle(req, url, body) {
   return [404, { message: "not found" }];
 }
 http.createServer((req, res) => {
+  if (req.method === "OPTIONS") { res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "*", "access-control-allow-methods": "*" }); res.end(); return; }
   let d = ""; req.on("data", (c) => (d += c)); req.on("end", async () => {
     let r; try { r = await handle(req, new URL(req.url, "http://x"), d ? JSON.parse(d) : {}); } catch (e) { console.error(e); r = [500, { message: String(e) }]; }
-    res.writeHead(r[0], { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*" }); res.end(r[0] === 204 ? "" : JSON.stringify(r[1]));
+    res.writeHead(r[0], { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*", ...(r[2] ? { location: r[2] } : {}) }); res.end(r[0] === 204 || r[0] === 303 ? "" : JSON.stringify(r[1]));
   });
 }).listen(PORT, () => console.log("test backend on", PORT));
