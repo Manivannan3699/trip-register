@@ -9,7 +9,7 @@
 }
 :root { color-scheme: light; --bg: #f8fafc; --card: #fff; --ink: #0f172a; --soft: #55637a; --line: #e2e8f0; --hover: #f1f5f9; --primary: #2563eb; --primary-ink: #fff; --accent: #06b6d4; --link: #1d4ed8; --ok: #15803d; --warn: #a15c07; --bad: #dc2626; --c1: #2563eb; --c2: #f59e0b; --c3: #0891b2; --c4: #db2777; --c5: #94a3b8; }
 .dark { color-scheme: dark; --bg: #0b1220; --card: #111c33; --ink: #e8eef8; --soft: #9fb0c9; --line: #24324d; --hover: #1a2742; --primary: #2563eb; --accent: #22d3ee; --link: #8db8ff; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --c1: #3b82f6; --c2: #d97706; --c3: #0891b2; --c4: #db2777; --c5: #64748b; }
-* { border-color: var(--line); }
+@layer base { * { border-color: var(--line); } }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 14px; -webkit-font-smoothing: antialiased; }
 button, select, summary { cursor: pointer; } button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
